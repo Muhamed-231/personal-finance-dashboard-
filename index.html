@@ -1,0 +1,718 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Finance Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        .info-tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+        }
+        .info-tooltip .tooltip-text {
+            visibility: hidden;
+            width: 220px;
+            background-color: #555;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px 0;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -110px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .info-tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-900">Personal Finance Dashboard</h1>
+            <p class="text-lg text-gray-600 mt-2">Your complete financial overview in one place.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <!-- Left Column: Inputs -->
+            <div class="lg:col-span-2 space-y-8">
+                
+                <!-- Income Section -->
+                <section id="income-section" class="bg-white p-6 rounded-2xl shadow-md">
+                    <h2 class="text-2xl font-semibold mb-4 flex items-center text-green-600">
+                        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v.01"></path></svg>
+                        Monthly Income
+                    </h2>
+                    <div id="income-list" class="space-y-3">
+                        <div class="flex items-center space-x-2 income-row">
+                            <input type="text" value="Primary Salary" class="w-1/2 p-2 border border-gray-300 rounded-md bg-gray-50" readonly>
+                            <input type="number" placeholder="e.g., 3000" class="w-1/4 p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500" data-recalc>
+                            <select class="w-1/4 p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500" data-recalc>
+                                <option value="USD">USD</option>
+                                <option value="SAR">SAR</option>
+                                <option value="EGP">EGP</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button id="add-income" class="mt-4 text-green-500 hover:text-green-700 font-semibold transition">+ Add Income Source</button>
+                </section>
+
+                <!-- Expenses Section -->
+                <section id="expenses-section" class="bg-white p-6 rounded-2xl shadow-md">
+                    <h2 class="text-2xl font-semibold mb-4 flex items-center text-red-600">
+                        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        Monthly Expenses
+                    </h2>
+                    <div id="expense-list" class="space-y-3">
+                        <!-- Default expense rows -->
+                    </div>
+                    <button id="add-expense" class="mt-4 text-blue-500 hover:text-blue-700 font-semibold transition">+ Add Expense</button>
+                </section>
+
+                <!-- Debts Section -->
+                <section id="debts-section" class="bg-white p-6 rounded-2xl shadow-md">
+                    <h2 class="text-2xl font-semibold mb-4 flex items-center text-yellow-600">
+                        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                        Debts
+                    </h2>
+                    <div id="debt-list" class="space-y-3">
+                        <!-- Debt rows will be added here -->
+                    </div>
+                    <button id="add-debt" class="mt-4 text-yellow-500 hover:text-yellow-700 font-semibold transition">+ Add Debt</button>
+                </section>
+
+            </div>
+
+            <!-- Right Column: Summary & Charts -->
+            <div class="lg:col-span-1 space-y-8">
+
+                <!-- Period Selector -->
+                <section id="period-selector" class="bg-white p-6 rounded-2xl shadow-lg">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4">Select Period</h2>
+                    <div class="flex space-x-4">
+                        <div class="w-1/2">
+                            <label for="month-select" class="block text-sm font-medium text-gray-700">Month</label>
+                            <select id="month-select" class="mt-1 block w-full p-2 border border-gray-300 rounded-md"></select>
+                        </div>
+                        <div class="w-1/2">
+                            <label for="year-select" class="block text-sm font-medium text-gray-700">Year</label>
+                            <select id="year-select" class="mt-1 block w-full p-2 border border-gray-300 rounded-md"></select>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Summary Section -->
+                <section id="summary-section" class="bg-white p-6 rounded-2xl shadow-lg">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-semibold text-gray-800">Financial Summary</h2>
+                        <select id="currency-selector" class="p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500">
+                            <option value="USD">Display USD ($)</option>
+                            <option value="SAR">Display SAR (ر.س)</option>
+                            <option value="EGP">Display EGP (E£)</option>
+                        </select>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                            <span class="font-medium text-green-800">Total Monthly Income</span>
+                            <span id="total-income" class="font-bold text-lg text-green-800">$0.00</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-red-50 rounded-lg">
+                            <span class="font-medium text-red-800">Total Monthly Expenses</span>
+                            <span id="total-expenses" class="font-bold text-lg text-red-800">$0.00</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                            <span class="font-medium text-blue-800">Income After Expenses</span>
+                            <span id="income-after-expenses" class="font-bold text-lg text-blue-800">$0.00</span>
+                        </div>
+                         <div class="flex justify-between items-center p-3 bg-indigo-50 rounded-lg">
+                            <span class="font-medium text-indigo-800">Annual Savings Projection</span>
+                            <span id="annual-savings" class="font-bold text-lg text-indigo-800">$0.00</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-red-100 rounded-lg">
+                            <span class="font-medium text-red-800">Total Outstanding Debt</span>
+                            <span id="total-debt" class="font-bold text-lg text-red-800">$0.00</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-yellow-50 rounded-lg">
+                            <span class="font-medium text-yellow-800">Debt-to-Income (DTI)
+                                <div class="info-tooltip">
+                                    <svg class="w-4 h-4 inline-block" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
+                                    <span class="tooltip-text">DTI = (Total Monthly Debt Payments / Total Monthly Income) x 100. A lower DTI is better.</span>
+                                </div>
+                            </span>
+                            <span id="dti-ratio" class="font-bold text-lg text-yellow-800">0%</span>
+                        </div>
+                        <div class="flex justify-between items-center p-4 bg-green-100 rounded-lg border-2 border-green-500 mt-2">
+                            <span class="font-medium text-green-800">Final Remaining Balance</span>
+                            <span id="final-balance" class="font-bold text-xl text-green-800">$0.00</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Charts Section -->
+                <section id="charts-section" class="bg-white p-6 rounded-2xl shadow-lg">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">Visual Breakdown</h2>
+                    <div class="h-64 mb-6">
+                        <canvas id="expenseChart"></canvas>
+                    </div>
+                    <div class="h-64">
+                         <canvas id="incomeVsExpenseChart"></canvas>
+                    </div>
+                </section>
+                
+                <div class="flex flex-col space-y-2">
+                    <button id="save-button" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">Save Data</button>
+                    <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
+                        <button id="export-pdf-button" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">Download PDF</button>
+                        <button id="reset-button" class="w-full bg-gray-700 hover:bg-gray-800 text-white font-bold py-3 px-4 rounded-lg transition duration-300">Reset All</button>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- STATE & CONFIG ---
+            let displayCurrency = 'USD';
+            const exchangeRates = { // Base: USD
+                USD: 1,
+                SAR: 3.75,
+                EGP: 47.50
+            };
+
+            // --- CHART SETUP ---
+            const expenseCtx = document.getElementById('expenseChart').getContext('2d');
+            const expenseChart = new Chart(expenseCtx, {
+                type: 'doughnut', 
+                data: { 
+                    labels: [], 
+                    datasets: [{ 
+                        label: 'Expenses Breakdown', 
+                        data: [], 
+                        backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF', '#7BC225', '#DE4C8A'], 
+                    }] 
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: { 
+                        legend: { position: 'top' }, 
+                        title: { display: true, text: 'Expense Categories' },
+                        datalabels: {
+                            formatter: (value, ctx) => {
+                                const datapoints = ctx.chart.data.datasets[0].data;
+                                const total = datapoints.reduce((total, datapoint) => total + datapoint, 0);
+                                const percentage = (value / total) * 100;
+                                return percentage > 5 ? percentage.toFixed(1) + '%' : ''; // Only show for slices > 5%
+                            },
+                            color: '#fff',
+                            font: {
+                                weight: 'bold'
+                            }
+                        }
+                    } 
+                },
+                plugins: [ChartDataLabels]
+            });
+
+            const incomeVsExpenseCtx = document.getElementById('incomeVsExpenseChart').getContext('2d');
+            const incomeVsExpenseChart = new Chart(incomeVsExpenseCtx, {
+                type: 'bar', data: { labels: ['Monthly Overview'], datasets: [ { label: 'Income', data: [0], backgroundColor: 'rgba(75, 192, 192, 0.6)', borderColor: 'rgba(75, 192, 192, 1)', borderWidth: 1 }, { label: 'Expenses', data: [0], backgroundColor: 'rgba(255, 99, 132, 0.6)', borderColor: 'rgba(255, 99, 132, 1)', borderWidth: 1 } ] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'Income vs. Expenses' } }, scales: { y: { beginAtZero: true } } }
+            });
+
+            // --- DOM ELEMENTS ---
+            const incomeList = document.getElementById('income-list');
+            const expenseList = document.getElementById('expense-list');
+            const debtList = document.getElementById('debt-list');
+            const currencySelector = document.getElementById('currency-selector');
+            const saveButton = document.getElementById('save-button');
+            const monthSelect = document.getElementById('month-select');
+            const yearSelect = document.getElementById('year-select');
+
+            // --- EVENT LISTENERS ---
+            document.getElementById('add-income').addEventListener('click', () => addIncomeRow());
+            document.getElementById('add-expense').addEventListener('click', () => addExpenseRow());
+            document.getElementById('add-debt').addEventListener('click', () => addDebtRow());
+            document.querySelector('.container').addEventListener('input', (e) => {
+                if (e.target.matches('[data-recalc]')) {
+                    calculateAll();
+                }
+            });
+            currencySelector.addEventListener('change', (e) => {
+                displayCurrency = e.target.value;
+                calculateAll();
+            });
+            monthSelect.addEventListener('change', handlePeriodChange);
+            yearSelect.addEventListener('change', handlePeriodChange);
+            saveButton.addEventListener('click', saveData);
+            document.getElementById('reset-button').addEventListener('click', resetAll);
+            document.getElementById('export-pdf-button').addEventListener('click', exportToPDF);
+
+
+            // --- FUNCTIONS ---
+
+            const createIncomeRowHTML = () => `
+                <div class="flex items-center space-x-2 dynamic-row income-row">
+                    <input type="text" placeholder="Income Source" class="w-1/2 p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500" data-recalc>
+                    <input type="number" placeholder="e.g., 500" class="w-1/4 p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500" data-recalc>
+                    <select class="w-1/4 p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500" data-recalc>
+                        <option value="USD">USD</option>
+                        <option value="SAR">SAR</option>
+                        <option value="EGP">EGP</option>
+                    </select>
+                    <button class="remove-row text-red-500 hover:text-red-700 p-1 rounded-full">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </button>
+                </div>`;
+
+            const createExpenseRowHTML = () => `
+                <div class="flex items-center space-x-2 dynamic-row">
+                    <input type="text" placeholder="Expense Name" class="w-1/2 p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" data-recalc>
+                    <input type="number" placeholder="e.g., 150" class="w-1/2 p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" data-recalc>
+                    <button class="remove-row text-red-500 hover:text-red-700 p-1 rounded-full">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </button>
+                </div>`;
+            
+            const createDebtRowHTML = () => `
+                <div class="p-3 border border-gray-200 rounded-lg space-y-2 dynamic-row">
+                     <div class="flex items-center space-x-2">
+                        <input type="text" placeholder="Debt Name (e.g., Car Loan)" class="w-full p-2 border border-gray-300 rounded-md" data-recalc>
+                        <button class="remove-row text-red-500 hover:text-red-700 p-1 rounded-full">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </button>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="number" placeholder="Total Amount" class="w-1/2 p-2 border border-gray-300 rounded-md" data-recalc>
+                        <input type="number" placeholder="Monthly Payment" class="w-1/2 p-2 border border-gray-300 rounded-md" data-recalc>
+                    </div>
+                </div>`;
+
+            function addIncomeRow(data = { name: '', value: '', currency: 'USD' }) {
+                const tempContainer = document.createElement('div');
+                tempContainer.innerHTML = createIncomeRowHTML();
+                const newRowElement = tempContainer.firstElementChild;
+                newRowElement.querySelector('input[type="text"]').value = data.name;
+                newRowElement.querySelector('input[type="number"]').value = data.value;
+                newRowElement.querySelector('select').value = data.currency;
+                newRowElement.querySelector('.remove-row').addEventListener('click', (e) => {
+                    e.currentTarget.closest('.dynamic-row').remove();
+                    calculateAll();
+                });
+                incomeList.appendChild(newRowElement);
+            }
+
+            function addExpenseRow(data = { name: '', value: '' }) {
+                const tempContainer = document.createElement('div');
+                tempContainer.innerHTML = createExpenseRowHTML();
+                const newRowElement = tempContainer.firstElementChild;
+                newRowElement.querySelector('input[type="text"]').value = data.name;
+                newRowElement.querySelector('input[type="number"]').value = data.value;
+                newRowElement.querySelector('.remove-row').addEventListener('click', (e) => {
+                    e.currentTarget.closest('.dynamic-row').remove();
+                    calculateAll();
+                });
+                expenseList.appendChild(newRowElement);
+            }
+
+            function addDebtRow(data = { name: '', total: '', monthly: '' }) {
+                const tempContainer = document.createElement('div');
+                tempContainer.innerHTML = createDebtRowHTML();
+                const newDebtElement = tempContainer.firstElementChild;
+                newDebtElement.querySelector('input[type="text"]').value = data.name;
+                newDebtElement.querySelectorAll('input[type="number"]')[0].value = data.total;
+                newDebtElement.querySelectorAll('input[type="number"]')[1].value = data.monthly;
+                newDebtElement.querySelector('.remove-row').addEventListener('click', (e) => {
+                    e.currentTarget.closest('.dynamic-row').remove();
+                    calculateAll();
+                });
+                debtList.appendChild(newDebtElement);
+            }
+
+            function calculateAll() {
+                // 1. Calculate Debts (assumed to be in display currency)
+                let totalMonthlyDebtPayment = 0;
+                let totalDebtAmount = 0;
+                debtList.querySelectorAll('.dynamic-row').forEach(row => {
+                    const totalAmountInput = row.querySelectorAll('input[type="number"]')[0];
+                    const monthlyPaymentInput = row.querySelectorAll('input[type="number"]')[1];
+                    if(totalAmountInput) {
+                        totalDebtAmount += parseFloat(totalAmountInput.value) || 0;
+                    }
+                    if(monthlyPaymentInput) {
+                        totalMonthlyDebtPayment += parseFloat(monthlyPaymentInput.value) || 0;
+                    }
+                });
+
+                // 2. Calculate Expenses from list (assumed to be in display currency)
+                let totalExpensesFromList = 0;
+                const expenseData = [];
+                const expenseLabels = [];
+                expenseList.querySelectorAll('.dynamic-row').forEach(row => {
+                    const nameInput = row.querySelector('input[type="text"]');
+                    const valueInput = row.querySelector('input[type="number"]');
+                     if (nameInput && valueInput) {
+                        const name = nameInput.value || 'Unnamed';
+                        const value = parseFloat(valueInput.value) || 0;
+                        if (value > 0) {
+                            totalExpensesFromList += value;
+                            expenseLabels.push(name);
+                            expenseData.push(value);
+                        }
+                    }
+                });
+
+                if (totalMonthlyDebtPayment > 0) {
+                    expenseLabels.push("Debt Payments");
+                    expenseData.push(totalMonthlyDebtPayment);
+                }
+                const totalExpenses = totalExpensesFromList + totalMonthlyDebtPayment;
+
+                // 3. Calculate Income with Currency Conversion
+                let totalIncome = 0;
+                incomeList.querySelectorAll('.income-row').forEach(row => {
+                    const amount = parseFloat(row.querySelector('input[type="number"]').value) || 0;
+                    const currency = row.querySelector('select').value;
+                    totalIncome += convertCurrency(amount, currency, displayCurrency);
+                });
+
+                // 4. Calculate Summary Metrics
+                const incomeAfterExpenses = totalIncome - totalExpenses;
+                const annualSavings = incomeAfterExpenses * 12;
+                const dtiRatio = totalIncome > 0 ? (totalMonthlyDebtPayment / totalIncome) * 100 : 0;
+
+                // 5. Update UI
+                document.getElementById('total-income').textContent = formatCurrency(totalIncome, displayCurrency);
+                document.getElementById('total-expenses').textContent = formatCurrency(totalExpenses, displayCurrency);
+                document.getElementById('income-after-expenses').textContent = formatCurrency(incomeAfterExpenses, displayCurrency);
+                document.getElementById('annual-savings').textContent = formatCurrency(annualSavings, displayCurrency);
+                document.getElementById('total-debt').textContent = formatCurrency(totalDebtAmount, displayCurrency);
+                document.getElementById('dti-ratio').textContent = `${dtiRatio.toFixed(1)}%`;
+                document.getElementById('final-balance').textContent = formatCurrency(incomeAfterExpenses, displayCurrency);
+
+                // 6. Update Charts
+                updateExpenseChart(expenseLabels, expenseData);
+                updateIncomeVsExpenseChart(totalIncome, totalExpenses);
+            }
+
+            function updateExpenseChart(labels, data) {
+                 // 1. Create an array of objects to sort together
+                let combined = labels.map((label, i) => {
+                    return { label: label, data: data[i] };
+                });
+
+                // 2. Sort the array in descending order based on data
+                combined.sort((a, b) => b.data - a.data);
+
+                // 3. Separate them back into labels and data arrays
+                const sortedLabels = combined.map(item => item.label);
+                const sortedData = combined.map(item => item.data);
+
+                // 4. Update the chart with sorted data
+                expenseChart.data.labels = sortedLabels;
+                expenseChart.data.datasets[0].data = sortedData;
+                expenseChart.update();
+            }
+
+            function updateIncomeVsExpenseChart(income, expenses) {
+                incomeVsExpenseChart.data.datasets[0].data[0] = income;
+                incomeVsExpenseChart.data.datasets[1].data[0] = expenses;
+                incomeVsExpenseChart.update();
+            }
+            
+            function formatCurrency(value, currency) {
+                return value.toLocaleString('en-US', { style: 'currency', currency: currency });
+            }
+
+            function convertCurrency(amount, from, to) {
+                const amountInUSD = amount / exchangeRates[from];
+                return amountInUSD * exchangeRates[to];
+            }
+            
+            function addDefaultExpenses() {
+                const defaults = ['Rent/Mortgage', 'Utilities', 'Groceries', 'Transportation', 'Insurance'];
+                defaults.forEach(name => {
+                    addExpenseRow({ name: name, value: '' });
+                });
+            }
+
+            function clearInputs() {
+                // Clear all inputs except the primary salary name
+                document.querySelectorAll('input[type="number"]').forEach(input => input.value = '');
+                document.querySelectorAll('input[type="text"]').forEach(input => {
+                    if (!input.readOnly) input.value = '';
+                });
+
+                // Remove all dynamically added rows
+                document.querySelectorAll('#income-list .dynamic-row, #expense-list .dynamic-row, #debt-list .dynamic-row').forEach(row => row.remove());
+            }
+
+            function resetAll() {
+                const year = yearSelect.value;
+                const month = monthSelect.value;
+                localStorage.removeItem(`financeDashboardData-${year}-${month}`);
+                clearInputs();
+                addDefaultExpenses();
+                calculateAll();
+            }
+
+            function saveData() {
+                const year = yearSelect.value;
+                const month = monthSelect.value;
+                const dataKey = `financeDashboardData-${year}-${month}`;
+
+                const dataToSave = {
+                    incomes: [],
+                    expenses: [],
+                    debts: [],
+                    displayCurrency: displayCurrency
+                };
+
+                // Save incomes
+                incomeList.querySelectorAll('.income-row').forEach(row => {
+                    dataToSave.incomes.push({
+                        name: row.querySelector('input[type="text"]').value,
+                        value: row.querySelector('input[type="number"]').value,
+                        currency: row.querySelector('select').value
+                    });
+                });
+
+                // Save expenses
+                expenseList.querySelectorAll('.dynamic-row').forEach(row => {
+                    dataToSave.expenses.push({
+                        name: row.querySelector('input[type="text"]').value,
+                        value: row.querySelector('input[type="number"]').value
+                    });
+                });
+
+                // Save debts
+                debtList.querySelectorAll('.dynamic-row').forEach(row => {
+                    dataToSave.debts.push({
+                        name: row.querySelector('input[type="text"]').value,
+                        total: row.querySelectorAll('input[type="number"]')[0].value,
+                        monthly: row.querySelectorAll('input[type="number"]')[1].value
+                    });
+                });
+
+                localStorage.setItem(dataKey, JSON.stringify(dataToSave));
+                
+                // Visual feedback
+                const originalText = saveButton.textContent;
+                saveButton.textContent = 'Saved!';
+                saveButton.classList.add('bg-green-700');
+                setTimeout(() => {
+                    saveButton.textContent = originalText;
+                    saveButton.classList.remove('bg-green-700');
+                }, 2000);
+            }
+
+            function loadDataForPeriod(year, month) {
+                const dataKey = `financeDashboardData-${year}-${month}`;
+                const savedDataJSON = localStorage.getItem(dataKey);
+                
+                clearInputs();
+
+                if (!savedDataJSON) {
+                    addDefaultExpenses();
+                    calculateAll();
+                    return;
+                }
+
+                const savedData = JSON.parse(savedDataJSON);
+
+                // Remove default expense rows before loading saved ones
+                document.querySelectorAll('#expense-list .dynamic-row').forEach(row => row.remove());
+
+                // Load incomes
+                const primarySalary = savedData.incomes.shift() || { value: '', currency: 'USD' };
+                const primarySalaryRow = incomeList.querySelector('.income-row');
+                primarySalaryRow.querySelector('input[type="number"]').value = primarySalary.value;
+                primarySalaryRow.querySelector('select').value = primarySalary.currency;
+                savedData.incomes.forEach(income => addIncomeRow(income));
+
+                // Load expenses
+                savedData.expenses.forEach(expense => addExpenseRow(expense));
+
+                // Load debts
+                savedData.debts.forEach(debt => addDebtRow(debt));
+
+                // Load display currency
+                displayCurrency = savedData.displayCurrency || 'USD';
+                currencySelector.value = displayCurrency;
+
+                calculateAll();
+            }
+
+            function initPeriodSelector() {
+                const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+                const currentYear = new Date().getFullYear();
+                const currentMonth = new Date().getMonth();
+
+                monthNames.forEach((month, index) => {
+                    const option = document.createElement('option');
+                    option.value = index;
+                    option.textContent = month;
+                    monthSelect.appendChild(option);
+                });
+
+                for (let i = currentYear - 5; i <= currentYear + 5; i++) {
+                    const option = document.createElement('option');
+                    option.value = i;
+                    option.textContent = i;
+                    yearSelect.appendChild(option);
+                }
+
+                monthSelect.value = currentMonth;
+                yearSelect.value = currentYear;
+            }
+
+            function handlePeriodChange() {
+                const year = yearSelect.value;
+                const month = monthSelect.value;
+                loadDataForPeriod(year, month);
+            }
+
+            async function exportToPDF() {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+
+                const selectedMonthName = monthSelect.options[monthSelect.selectedIndex].text;
+                const selectedYear = yearSelect.value;
+                
+                let yPos = 20;
+
+                // Title
+                doc.setFontSize(22);
+                doc.text(`Financial Summary - ${selectedMonthName} ${selectedYear}`, 105, yPos, { align: 'center' });
+                yPos += 15;
+
+                // Summary Data
+                doc.setFontSize(16);
+                doc.text("Summary", 14, yPos);
+                yPos += 8;
+                doc.setFontSize(11);
+                const summaryData = [
+                    ["Total Monthly Income:", document.getElementById('total-income').textContent],
+                    ["Total Monthly Expenses:", document.getElementById('total-expenses').textContent],
+                    ["Income After Expenses:", document.getElementById('income-after-expenses').textContent],
+                    ["Final Remaining Balance:", document.getElementById('final-balance').textContent],
+                    ["Annual Savings Projection:", document.getElementById('annual-savings').textContent],
+                    ["Total Outstanding Debt:", document.getElementById('total-debt').textContent],
+                    ["Debt-to-Income (DTI):", document.getElementById('dti-ratio').textContent],
+                ];
+                
+                doc.autoTable({
+                    startY: yPos,
+                    body: summaryData,
+                    theme: 'plain',
+                    styles: { fontSize: 11 }
+                });
+                yPos = doc.autoTable.previous.finalY + 15;
+
+                // Income Data
+                doc.setFontSize(16);
+                doc.text("Income Sources", 14, yPos);
+                yPos += 8;
+                doc.autoTable({
+                    startY: yPos,
+                    head: [['Source', 'Amount', 'Currency']],
+                    body: Array.from(incomeList.querySelectorAll('.income-row')).map(row => [
+                        row.querySelector('input[type="text"]').value,
+                        row.querySelector('input[type="number"]').value,
+                        row.querySelector('select').value
+                    ]),
+                });
+                yPos = doc.autoTable.previous.finalY + 15;
+
+                // Expense Data
+                doc.setFontSize(16);
+                doc.text(`Expenses (in ${displayCurrency})`, 14, yPos);
+                yPos += 8;
+                doc.autoTable({
+                    startY: yPos,
+                    head: [['Expense', 'Amount']],
+                    body: Array.from(expenseList.querySelectorAll('.dynamic-row')).map(row => [
+                        row.querySelector('input[type="text"]').value,
+                        row.querySelector('input[type="number"]').value
+                    ]),
+                });
+                yPos = doc.autoTable.previous.finalY + 15;
+
+                // Debt Data
+                doc.setFontSize(16);
+                doc.text(`Debts (in ${displayCurrency})`, 14, yPos);
+                yPos += 8;
+                 doc.autoTable({
+                    startY: yPos,
+                    head: [['Debt', 'Total Amount', 'Monthly Payment']],
+                    body: Array.from(debtList.querySelectorAll('.dynamic-row')).map(row => [
+                        row.querySelector('input[type="text"]').value,
+                        row.querySelectorAll('input[type="number"]')[0].value,
+                        row.querySelectorAll('input[type="number"]')[1].value
+                    ]),
+                });
+                yPos = doc.autoTable.previous.finalY + 15;
+                
+                if (yPos > 250) { // Check if new page is needed for charts
+                    doc.addPage();
+                    yPos = 20;
+                }
+
+                // Charts
+                doc.setFontSize(16);
+                doc.text("Visual Breakdown", 105, yPos, { align: 'center' });
+                yPos += 10;
+
+                const expenseCanvas = await html2canvas(document.getElementById('expenseChart'));
+                const expenseImgData = expenseCanvas.toDataURL('image/png');
+                doc.addImage(expenseImgData, 'PNG', 55, yPos, 100, 100);
+                yPos += 110;
+
+                const incomeVsExpenseCanvas = await html2canvas(document.getElementById('incomeVsExpenseChart'));
+                const incomeVsExpenseImgData = incomeVsExpenseCanvas.toDataURL('image/png');
+                doc.addImage(incomeVsExpenseImgData, 'PNG', 30, yPos, 150, 75);
+
+                doc.save(`Financial_Summary_${selectedMonthName}_${selectedYear}.pdf`);
+            }
+
+            // --- INITIALIZATION ---
+            initPeriodSelector();
+            handlePeriodChange(); // Load data for the current period on startup
+        });
+    </script>
+</body>
+</html>
